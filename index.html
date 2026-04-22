@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>סימולציית החזרה ושבירת אור</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=Cairo:wght@300;400;600;700;800&display=swap');
+  
+  :root {
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-tertiary: #334155;
+    --accent-gold: #fbbf24;
+    --accent-blue: #60a5fa;
+    --accent-cyan: #22d3ee;
+    --accent-red: #f87171;
+    --accent-green: #4ade80;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --border-color: #475569;
+  }
+  
+  body {
+    font-family: 'Heebo', 'Cairo', sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+  
+  body.arabic {
+    font-family: 'Cairo', sans-serif;
+  }
+  
+  .glass-card {
+    background: rgba(30, 41, 59, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  }
+  
+  .control-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 8px;
+    background: linear-gradient(to right, #3b82f6, #60a5fa);
+    border-radius: 10px;
+    outline: none;
+  }
+  
+  .control-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    background: var(--accent-gold);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.6);
+    border: 2px solid white;
+  }
+  
+  .control-slider::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    background: var(--accent-gold);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.6);
+    border: 2px solid white;
+  }
+  
+  .number-input {
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 6px 10px;
+    border-radius: 6px;
+    width: 80px;
+    text-align: center;
+  }
+  
+  .number-input:focus {
+    outline: none;
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.3);
+  }
+  
+  .btn-primary {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #1e293b;
+    font-weight: 700;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(251, 191, 36, 0.3);
+  }
+  
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(251, 191, 36, 0.5);
+  }
+  
+  .btn-secondary {
+    background: rgba(71, 85, 105, 0.8);
+    color: var(--text-primary);
+    font-weight: 600;
+    border: 1px solid var(--border-color);
+    transition: all 0.2s;
+  }
+  
+  .btn-secondary:hover {
+    background: rgba(100, 116, 139, 0.9);
+    transform: translateY(-1px);
+  }
+  
+  .btn-danger {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  
+  .btn-danger:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+  }
+  
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  
+  .data-table th {
+    background: rgba(51, 65, 85, 0.9);
+    padding: 10px 8px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--accent-gold);
+    border-bottom: 2px solid var(--accent-gold);
+  }
+  
+  .data-table td {
+    padding: 8px;
+    text-align: center;
+    border-bottom: 1px solid rgba(71, 85, 105, 0.4);
+  }
+  
+  .data-table tbody tr:hover {
+    background: rgba(71, 85, 105, 0.3);
+  }
+  
+  .info-badge {
+    background: rgba(96, 165, 250, 0.15);
+    border: 1px solid rgba(96, 165, 250, 0.4);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+  
+  .tir-warning {
+    background: rgba(248, 113, 113, 0.2);
+    border: 1px solid rgba(248, 113, 113, 0.5);
+    color: #fecaca;
+    padding: 8px 14px;
+    border-radius: 6px;
+    animation: pulse 2s infinite;
+  }
+  
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+  
+  .lang-btn {
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    transition: all 0.2s;
+    cursor: pointer;
+    border: 1px solid var(--border-color);
+  }
+  
+  .lang-btn.active {
+    background: var(--accent-gold);
+    color: #1e293b;
+    border-color: var(--accent-gold);
+  }
+  
+  .lang-btn:not(.active) {
+    background: rgba(51, 65, 85, 0.6);
+    color: var(--text-secondary);
+  }
+  
+  .canvas-container {
+    background: linear-gradient(180deg, #1e3a5f 0%, #0c1e33 50%, #2d1b0e 50%, #1a0f08 100%);
+    border-radius: 12px;
+    padding: 0;
+    overflow: hidden;
+    box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.5);
+  }
+  
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent-gold);
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid rgba(251, 191, 36, 0.3);
+  }
+  
+  .angle-display {
+    background: rgba(15, 23, 42, 0.8);
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+  }
+  
+  .angle-value {
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+  
+  .incident-color { color: #fbbf24; }
+  .reflected-color { color: #60a5fa; }
+  .refracted-color { color: #4ade80; }
+  .normal-color { color: #f87171; }
+  
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent-gold);
+    cursor: pointer;
+  }
+  
+  .results-box {
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 12px;
+    border: 1px solid var(--border-color);
+  }
+  
+  .slope-highlight {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.1));
+    border: 2px solid var(--accent-gold);
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--accent-gold);
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.2);
+  }
+  
+  .header-gradient {
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #fbbf24 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+</style>
+</head>
+<body class="p-4 md:p-6">
+
+<div class="max-w-[1600px] mx-auto">
+  
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+    <div class="text-center md:text-start">
+      <h1 class="text-3xl md:text-4xl font-extrabold header-gradient" id="mainTitle">
+        סימולציית החזרה ושבירת אור
+      </h1>
+      <p class="text-slate-400 mt-2" id="subtitle">
+        חוק סנל ומשוואות פרנל - סימולציה אינטראקטיבית
+      </p>
+    </div>
+    <div class="flex gap-2">
+      <button class="lang-btn active" onclick="setLanguage('he')" id="btn-he">עברית</button>
+      <button class="lang-btn" onclick="setLanguage('ar')" id="btn-ar">العربية</button>
+    </div>
+  </div>
+  
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+    
+    <!-- Left: Controls -->
+    <div class="glass-card rounded-xl p-5 order-1">
+      <h2 class="section-title" id="controlsTitle">⚙️ בקרות</h2>
+      
+      <!-- Refractive Indices -->
+      <div class="mb-5">
+        <label class="block text-sm font-semibold mb-2 text-slate-300" id="n1Label">
+          מקדם שבירה חומר 1 (n₁)
+        </label>
+        <div class="flex items-center gap-3">
+          <input type="range" id="n1Slider" min="1" max="2.5" step="0.01" value="1" class="control-slider flex-1">
+          <input type="number" id="n1Input" min="1" max="2.5" step="0.01" value="1.00" class="number-input">
+        </div>
+        <div class="text-xs text-slate-400 mt-1" id="n1Hint">ברירת מחדל: אוויר = 1.00</div>
+      </div>
+      
+      <div class="mb-5">
+        <label class="block text-sm font-semibold mb-2 text-slate-300" id="n2Label">
+          מקדם שבירה חומר 2 (n₂)
+        </label>
+        <div class="flex items-center gap-3">
+          <input type="range" id="n2Slider" min="1" max="2.5" step="0.01" value="1.5" class="control-slider flex-1">
+          <input type="number" id="n2Input" min="1" max="2.5" step="0.01" value="1.50" class="number-input">
+        </div>
+        <div class="text-xs text-slate-400 mt-1" id="n2Hint">ברירת מחדל: זכוכית = 1.50</div>
+      </div>
+      
+      <!-- Incident Angle -->
+      <div class="mb-5">
+        <label class="block text-sm font-semibold mb-2 text-slate-300" id="angleLabel">
+          זווית הפגיעה (°)
+        </label>
+        <div class="flex items-center gap-3">
+          <input type="range" id="angleSlider" min="0" max="89.9" step="0.1" value="30" class="control-slider flex-1">
+          <input type="number" id="angleInput" min="0" max="89.9" step="0.1" value="30.0" class="number-input">
+        </div>
+      </div>
+      
+      <!-- Angle Values Display -->
+      <div class="mb-5">
+        <h3 class="text-sm font-semibold mb-2 text-slate-300" id="anglesHeading">זוויות נמדדות</h3>
+        
+        <div class="angle-display">
+          <span class="incident-color" id="incidentLabel">⚡ זווית פגיעה:</span>
+          <span class="angle-value incident-color" id="incidentAngleVal">30.0°</span>
+        </div>
+        
+        <div class="angle-display">
+          <span class="reflected-color" id="reflectedLabel">↩ זווית החזרה:</span>
+          <span class="angle-value reflected-color" id="reflectedAngleVal">30.0°</span>
+        </div>
+        
+        <div class="angle-display">
+          <span class="refracted-color" id="refractedLabel">↘ זווית שבירה:</span>
+          <span class="angle-value refracted-color" id="refractedAngleVal">19.5°</span>
+        </div>
+        
+        <div id="tirWarning" class="tir-warning mt-3 hidden">
+          <span id="tirText">⚠️ החזרה פנימית מלאה!</span>
+        </div>
+        
+        <div id="criticalInfo" class="info-badge mt-3 hidden">
+          <span id="criticalText">זווית קריטית: </span><span id="criticalValue">—</span>
+        </div>
+      </div>
+      
+      <!-- Preset Buttons -->
+      <div class="mb-5">
+        <h3 class="text-sm font-semibold mb-2 text-slate-300" id="presetsHeading">ערכות מוכנות</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button class="btn-secondary py-2 px-2 rounded-lg text-xs" onclick="setPreset(1.0, 1.5)" id="preset1">אוויר → זכוכית</button>
+          <button class="btn-secondary py-2 px-2 rounded-lg text-xs" onclick="setPreset(1.5, 1.0)" id="preset2">זכוכית → אוויר</button>
+          <button class="btn-secondary py-2 px-2 rounded-lg text-xs" onclick="setPreset(1.0, 1.33)" id="preset3">אוויר → מים</button>
+          <button class="btn-secondary py-2 px-2 rounded-lg text-xs" onclick="setPreset(1.33, 1.0)" id="preset4">מים → אוויר</button>
+          <button class="btn-secondary py-2 px-2 rounded-lg text-xs" onclick="setPreset(1.0, 2.42)" id="preset5">אוויר → יהלום</button>
+          <button class="btn-secondary py-2 px-2 rounded-lg text-xs" onclick="setPreset(1.33, 1.5)" id="preset6">מים → זכוכית</button>
+        </div>
+      </div>
+      
+      <!-- Measure Button -->
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn-primary py-3 px-4 rounded-lg text-base" onclick="takeMeasurement()" id="measureBtn">
+          📊 מדוד
+        </button>
+        <button class="btn-danger py-3 px-4 rounded-lg text-base" onclick="clearMeasurements()" id="clearBtn">
+          🗑 נקה
+        </button>
+      </div>
+    </div>
+    
+    <!-- Middle: Canvas -->
+    <div class="glass-card rounded-xl p-5 xl:col-span-2 order-2">
+      <h2 class="section-title" id="simTitle">🔬 ויזואליזציה של התופעה</h2>
+      <div class="canvas-container">
+        <canvas id="simCanvas" class="w-full" style="display: block;"></canvas>
+      </div>
+      
+      <!-- Legend -->
+      <div class="flex flex-wrap gap-4 mt-3 text-sm justify-center">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-1 bg-yellow-400 rounded"></div>
+          <span id="legend1">קרן פוגעת</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-1 bg-blue-400 rounded"></div>
+          <span id="legend2">קרן מוחזרת</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-1 bg-green-400 rounded"></div>
+          <span id="legend3">קרן נשברת</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-1 bg-red-400 rounded" style="border: 1px dashed #f87171; background: none;"></div>
+          <span id="legend4">אנך למשטח</span>
+        </div>
+      </div>
+      
+      <!-- Fresnel Info -->
+      <div class="results-box">
+        <h3 class="text-sm font-semibold mb-2" id="fresnelHeading">עוצמות על פי פרנל (אור לא מקוטב)</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <span class="text-slate-400 text-sm" id="reflectanceLabel">מקדם החזרה R:</span>
+            <span class="font-bold reflected-color mx-2" id="reflectanceValue">8.00%</span>
+          </div>
+          <div>
+            <span class="text-slate-400 text-sm" id="transmittanceLabel">מקדם העברה T:</span>
+            <span class="font-bold refracted-color mx-2" id="transmittanceValue">92.00%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  
+  <!-- Bottom: Data Table and Chart -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5">
+    
+    <!-- Data Table -->
+    <div class="glass-card rounded-xl p-5">
+      <h2 class="section-title" id="tableTitle">📋 טבלת נתונים ניסיוניים</h2>
+      <div class="overflow-x-auto max-h-96">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th id="th-num">#</th>
+              <th id="th-theta1">θ₁ (°)</th>
+              <th id="th-theta2">θ₂ (°)</th>
+              <th id="th-sin1">sin(θ₁)</th>
+              <th id="th-sin2">sin(θ₂)</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody">
+            <tr><td colspan="5" class="text-slate-500 py-6" id="noDataMsg">אין מדידות. לחץ על "מדוד" להוספת נקודה.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-3 text-xs text-slate-400" id="tableNote">
+        💡 עבור ניסוי טוב: שנה את זווית הפגיעה ולחץ "מדוד" לכל זווית
+      </div>
+    </div>
+    
+    <!-- Chart -->
+    <div class="glass-card rounded-xl p-5">
+      <h2 class="section-title" id="chartTitle">📈 גרף sin(θ₂) כתלות ב-sin(θ₁)</h2>
+      
+      <div class="flex items-center gap-3 mb-3">
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" id="trendlineCheckbox" onchange="updateChart()">
+          <span id="trendlineLabel">הוסף קו מגמה ליניארי</span>
+        </label>
+      </div>
+      
+      <div style="position: relative; height: 320px;">
+        <canvas id="dataChart"></canvas>
+      </div>
+      
+      <div id="trendlineResult" class="hidden">
+        <div class="results-box">
+          <div class="text-sm" id="trendlineFormula"></div>
+          <div class="slope-highlight" id="slopeDisplay"></div>
+          <div class="text-sm mt-2" id="ratioDisplay"></div>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  
+  <!-- Theory Footer -->
+  <div class="glass-card rounded-xl p-5 mt-5">
+    <h2 class="section-title" id="theoryTitle">📚 התיאוריה</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm text-slate-300">
+      <div>
+        <h3 class="font-bold text-yellow-400 mb-2" id="snellHeading">חוק סנל</h3>
+        <p id="snellText" class="mb-2">הקשר בין זוויות הפגיעה והשבירה ומקדמי השבירה של החומרים:</p>
+        <div class="text-center text-lg font-mono bg-slate-900/50 py-2 rounded">
+          n₁ · sin(θ₁) = n₂ · sin(θ₂)
+        </div>
+        <p class="mt-2 text-xs text-slate-400" id="slopeExplain">
+          מהקשר: sin(θ₂) = (n₁/n₂) · sin(θ₁) - שיפוע הגרף הוא n₁/n₂
+        </p>
+      </div>
+      <div>
+        <h3 class="font-bold text-yellow-400 mb-2" id="tirHeading">החזרה פנימית מלאה</h3>
+        <p id="tirTheoryText" class="mb-2">כאשר האור עובר מחומר צפוף לחומר פחות צפוף (n₁ > n₂), קיימת זווית קריטית:</p>
+        <div class="text-center text-lg font-mono bg-slate-900/50 py-2 rounded">
+          θ<sub>c</sub> = arcsin(n₂/n₁)
+        </div>
+        <p class="mt-2 text-xs text-slate-400" id="tirDetail">
+          מעבר לזווית זו - כל האור מוחזר ואין שבירה.
+        </p>
+      </div>
+    </div>
+  </div>
+  
+</div>
+
+<script>
+// ========== Translations ==========
+const translations = {
+  he: {
+    mainTitle: "סימולציית החזרה ושבירת אור",
+    subtitle: "חוק סנל ומשוואות פרנל - סימולציה אינטראקטיבית",
+    controlsTitle: "⚙️ בקרות",
+    n1Label: "מקדם שבירה חומר 1 (n₁)",
+    n2Label: "מקדם שבירה חומר 2 (n₂)",
+    n1Hint: "ברירת מחדל: אוויר = 1.00",
+    n2Hint: "ברירת מחדל: זכוכית = 1.50",
+    angleLabel: "זווית הפגיעה (°)",
+    anglesHeading: "זוויות נמדדות",
+    incidentLabel: "⚡ זווית פגיעה:",
+    reflectedLabel: "↩ זווית החזרה:",
+    refractedLabel: "↘ זווית שבירה:",
+    tirText: "⚠️ החזרה פנימית מלאה!",
+    criticalText: "זווית קריטית: ",
+    presetsHeading: "ערכות מוכנות",
+    preset1: "אוויר → זכוכית",
+    preset2: "זכוכית → אוויר",
+    preset3: "אוויר → מים",
+    preset4: "מים → אוויר",
+    preset5: "אוויר → יהלום",
+    preset6: "מים → זכוכית",
+    measureBtn: "📊 מדוד",
+    clearBtn: "🗑 נקה",
+    simTitle: "🔬 ויזואליזציה של התופעה",
+    legend1: "קרן פוגעת",
+    legend2: "קרן מוחזרת",
+    legend3: "קרן נשברת",
+    legend4: "אנך למשטח",
+    fresnelHeading: "עוצמות על פי פרנל (אור לא מקוטב)",
+    reflectanceLabel: "מקדם החזרה R:",
+    transmittanceLabel: "מקדם העברה T:",
+    tableTitle: "📋 טבלת נתונים ניסיוניים",
+    thNum: "#",
+    thTheta1: "θ₁ (°)",
+    thTheta2: "θ₂ (°)",
+    thSin1: "sin(θ₁)",
+    thSin2: "sin(θ₂)",
+    noDataMsg: "אין מדידות. לחץ על \"מדוד\" להוספת נקודה.",
+    tableNote: "💡 עבור ניסוי טוב: שנה את זווית הפגיעה ולחץ \"מדוד\" לכל זווית",
+    chartTitle: "📈 גרף sin(θ₂) כתלות ב-sin(θ₁)",
+    trendlineLabel: "הוסף קו מגמה ליניארי",
+    theoryTitle: "📚 התיאוריה",
+    snellHeading: "חוק סנל",
+    snellText: "הקשר בין זוויות הפגיעה והשבירה ומקדמי השבירה של החומרים:",
+    slopeExplain: "מהקשר: sin(θ₂) = (n₁/n₂) · sin(θ₁) - שיפוע הגרף הוא n₁/n₂",
+    tirHeading: "החזרה פנימית מלאה",
+    tirTheoryText: "כאשר האור עובר מחומר צפוף לחומר פחות צפוף (n₁ > n₂), קיימת זווית קריטית:",
+    tirDetail: "מעבר לזווית זו - כל האור מוחזר ואין שבירה.",
+    material1Label: "חומר 1",
+    material2Label: "חומר 2",
+    normalLabel: "אנך",
+    tirOnGraph: "TIR",
+    chartXAxis: "sin(θ₁) - סינוס זווית הפגיעה",
+    chartYAxis: "sin(θ₂) - סינוס זווית השבירה",
+    pointsLabel: "נקודות מדידה",
+    trendLabel: "קו מגמה",
+    slopeText: "שיפוע (m) = ",
+    interceptText: "חותך (b) = ",
+    formulaText: "נוסחה: y = ",
+    ratioText: "יחס מקדמי השבירה: n₁/n₂ ≈ "
+  },
+  ar: {
+    mainTitle: "محاكاة انعكاس وانكسار الضوء",
+    subtitle: "قانون سنيل ومعادلات فرينل - محاكاة تفاعلية",
+    controlsTitle: "⚙️ أدوات التحكم",
+    n1Label: "معامل انكسار المادة 1 (n₁)",
+    n2Label: "معامل انكسار المادة 2 (n₂)",
+    n1Hint: "الافتراضي: الهواء = 1.00",
+    n2Hint: "الافتراضي: الزجاج = 1.50",
+    angleLabel: "زاوية السقوط (°)",
+    anglesHeading: "الزوايا المقاسة",
+    incidentLabel: "⚡ زاوية السقوط:",
+    reflectedLabel: "↩ زاوية الانعكاس:",
+    refractedLabel: "↘ زاوية الانكسار:",
+    tirText: "⚠️ انعكاس داخلي كلي!",
+    criticalText: "الزاوية الحرجة: ",
+    presetsHeading: "إعدادات جاهزة",
+    preset1: "هواء → زجاج",
+    preset2: "زجاج → هواء",
+    preset3: "هواء → ماء",
+    preset4: "ماء → هواء",
+    preset5: "هواء → ألماس",
+    preset6: "ماء → زجاج",
+    measureBtn: "📊 قس",
+    clearBtn: "🗑 امسح",
+    simTitle: "🔬 عرض مرئي للظاهرة",
+    legend1: "الشعاع الساقط",
+    legend2: "الشعاع المنعكس",
+    legend3: "الشعاع المنكسر",
+    legend4: "العمود على السطح",
+    fresnelHeading: "الشدة حسب فرينل (ضوء غير مستقطب)",
+    reflectanceLabel: "معامل الانعكاس R:",
+    transmittanceLabel: "معامل النفاذ T:",
+    tableTitle: "📋 جدول البيانات التجريبية",
+    thNum: "#",
+    thTheta1: "θ₁ (°)",
+    thTheta2: "θ₂ (°)",
+    thSin1: "sin(θ₁)",
+    thSin2: "sin(θ₂)",
+    noDataMsg: "لا توجد قياسات. اضغط \"قس\" لإضافة نقطة.",
+    tableNote: "💡 لتجربة جيدة: غيّر زاوية السقوط واضغط \"قس\" لكل زاوية",
+    chartTitle: "📈 رسم sin(θ₂) بدلالة sin(θ₁)",
+    trendlineLabel: "أضف خط اتجاه خطي",
+    theoryTitle: "📚 النظرية",
+    snellHeading: "قانون سنيل",
+    snellText: "العلاقة بين زوايا السقوط والانكسار ومعاملات انكسار المواد:",
+    slopeExplain: "من العلاقة: sin(θ₂) = (n₁/n₂) · sin(θ₁) - ميل الرسم يساوي n₁/n₂",
+    tirHeading: "الانعكاس الداخلي الكلي",
+    tirTheoryText: "عندما ينتقل الضوء من وسط كثيف إلى أقل كثافة (n₁ > n₂)، توجد زاوية حرجة:",
+    tirDetail: "بعد هذه الزاوية - ينعكس كل الضوء ولا يوجد انكسار.",
+    material1Label: "المادة 1",
+    material2Label: "المادة 2",
+    normalLabel: "العمود",
+    tirOnGraph: "TIR",
+    chartXAxis: "sin(θ₁) - جيب زاوية السقوط",
+    chartYAxis: "sin(θ₂) - جيب زاوية الانكسار",
+    pointsLabel: "نقاط القياس",
+    trendLabel: "خط الاتجاه",
+    slopeText: "الميل (m) = ",
+    interceptText: "المقطع (b) = ",
+    formulaText: "المعادلة: y = ",
+    ratioText: "نسبة معاملات الانكسار: n₁/n₂ ≈ "
+  }
+};
+
+let currentLang = 'he';
+let measurements = [];
+let chart = null;
+
+function setLanguage(lang) {
+  currentLang = lang;
+  const t = translations[lang];
+  
+  document.documentElement.lang = lang === 'ar' ? 'ar' : 'he';
+  document.documentElement.dir = 'rtl'; // Both RTL
+  document.body.classList.toggle('arabic', lang === 'ar');
+  
+  document.getElementById('btn-he').classList.toggle('active', lang === 'he');
+  document.getElementById('btn-ar').classList.toggle('active', lang === 'ar');
+  
+  // Update all text elements
+  const idsToUpdate = [
+    'mainTitle', 'subtitle', 'controlsTitle', 'n1Label', 'n2Label', 'n1Hint', 'n2Hint',
+    'angleLabel', 'anglesHeading', 'incidentLabel', 'reflectedLabel', 'refractedLabel',
+    'tirText', 'criticalText', 'presetsHeading', 'preset1', 'preset2', 'preset3',
+    'preset4', 'preset5', 'preset6', 'measureBtn', 'clearBtn', 'simTitle',
+    'legend1', 'legend2', 'legend3', 'legend4', 'fresnelHeading', 'reflectanceLabel',
+    'transmittanceLabel', 'tableTitle', 'noDataMsg', 'tableNote', 'chartTitle',
+    'trendlineLabel', 'theoryTitle', 'snellHeading', 'snellText', 'slopeExplain',
+    'tirHeading', 'tirTheoryText', 'tirDetail'
+  ];
+  
+  idsToUpdate.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && t[id]) el.textContent = t[id];
+  });
+  
+  // Table headers
+  document.getElementById('th-num').textContent = t.thNum;
+  document.getElementById('th-theta1').textContent = t.thTheta1;
+  document.getElementById('th-theta2').textContent = t.thTheta2;
+  document.getElementById('th-sin1').textContent = t.thSin1;
+  document.getElementById('th-sin2').textContent = t.thSin2;
+  
+  document.title = t.mainTitle;
+  
+  updateSimulation();
+  updateTable();
+  if (chart) initChart();
+}
+
+// ========== Simulation ==========
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const container = canvas.parentElement;
+  const width = container.clientWidth;
+  const height = Math.min(500, width * 0.6);
+  canvas.width = width;
+  canvas.height = height;
+  updateSimulation();
+}
+
+function calcCriticalAngle(n1, n2) {
+  if (n1 <= n2) return null;
+  return Math.asin(n2 / n1) * 180 / Math.PI;
+}
+
+// Fresnel equations for unpolarized light
+function calcFresnel(thetaI, n1, n2) {
+  const cosI = Math.cos(thetaI);
+  const sinI = Math.sin(thetaI);
+  const sinTsq = (n1 / n2) ** 2 * sinI ** 2;
+  
+  if (sinTsq > 1) {
+    return { R: 1, T: 0, TIR: true };
+  }
+  
+  const cosT = Math.sqrt(1 - sinTsq);
+  
+  // s-polarization
+  const rs = (n1 * cosI - n2 * cosT) / (n1 * cosI + n2 * cosT);
+  // p-polarization
+  const rp = (n2 * cosI - n1 * cosT) / (n2 * cosI + n1 * cosT);
+  
+  const Rs = rs * rs;
+  const Rp = rp * rp;
+  const R = (Rs + Rp) / 2;
+  const T = 1 - R;
+  
+  return { R, T, TIR: false };
+}
+
+function updateSimulation() {
+  const n1 = parseFloat(document.getElementById('n1Input').value);
+  const n2 = parseFloat(document.getElementById('n2Input').value);
+  const theta1Deg = parseFloat(document.getElementById('angleInput').value);
+  const theta1Rad = theta1Deg * Math.PI / 180;
+  
+  const t = translations[currentLang];
+  const w = canvas.width;
+  const h = canvas.height;
+  const cx = w / 2;
+  const cy = h / 2;
+  
+  // Clear
+  ctx.clearRect(0, 0, w, h);
+  
+  // Draw materials with gradient
+  // Upper material (material 1)
+  const grad1 = ctx.createLinearGradient(0, 0, 0, cy);
+  // Color based on index (higher = more tinted)
+  const tint1 = Math.min((n1 - 1) * 100, 200);
+  grad1.addColorStop(0, `rgba(${100 - tint1/4}, ${150 - tint1/4}, ${220 - tint1/6}, 0.4)`);
+  grad1.addColorStop(1, `rgba(${80 - tint1/4}, ${130 - tint1/4}, ${200 - tint1/6}, 0.6)`);
+  ctx.fillStyle = grad1;
+  ctx.fillRect(0, 0, w, cy);
+  
+  // Lower material (material 2)
+  const grad2 = ctx.createLinearGradient(0, cy, 0, h);
+  const tint2 = Math.min((n2 - 1) * 100, 200);
+  grad2.addColorStop(0, `rgba(${180 - tint2/4}, ${130 - tint2/4}, ${80 - tint2/6}, 0.6)`);
+  grad2.addColorStop(1, `rgba(${120 - tint2/4}, ${80 - tint2/4}, ${40 - tint2/6}, 0.8)`);
+  ctx.fillStyle = grad2;
+  ctx.fillRect(0, cy, w, h);
+  
+  // Interface line
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, cy);
+  ctx.lineTo(w, cy);
+  ctx.stroke();
+  
+  // Material labels
+  ctx.font = 'bold 14px Heebo, Cairo, sans-serif';
+  ctx.fillStyle = '#f1f5f9';
+  ctx.textAlign = 'start';
+  const labelX = currentLang === 'he' || currentLang === 'ar' ? w - 15 : 15;
+  ctx.textAlign = currentLang === 'he' || currentLang === 'ar' ? 'end' : 'start';
+  ctx.fillText(`${t.material1Label}: n₁ = ${n1.toFixed(2)}`, labelX, 25);
+  ctx.fillText(`${t.material2Label}: n₂ = ${n2.toFixed(2)}`, labelX, h - 15);
+  
+  // Normal (perpendicular line)
+  ctx.strokeStyle = '#f87171';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.moveTo(cx, 15);
+  ctx.lineTo(cx, h - 15);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  
+  // Normal label
+  ctx.fillStyle = '#f87171';
+  ctx.font = '12px Heebo, Cairo, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(t.normalLabel, cx, 10);
+  
+  // Ray length
+  const rayLen = Math.min(cx, cy) - 30;
+  
+  // === INCIDENT RAY ===
+  // Coming from upper-left (for positive angle), hits origin
+  const incStartX = cx - Math.sin(theta1Rad) * rayLen;
+  const incStartY = cy - Math.cos(theta1Rad) * rayLen;
+  
+  // Calculate Fresnel for intensity
+  const fresnel = calcFresnel(theta1Rad, n1, n2);
+  const criticalAngle = calcCriticalAngle(n1, n2);
+  
+  // Incident ray (yellow) - full intensity
+  drawArrow(incStartX, incStartY, cx, cy, '#fbbf24', 3, 1.0);
+  
+  // Angle arc for incident
+  drawAngleArc(cx, cy, 50, -Math.PI/2 - theta1Rad, -Math.PI/2, '#fbbf24', 'θ₁');
+  
+  // === REFLECTED RAY ===
+  // Mirror reflected, goes to upper-right
+  const reflEndX = cx + Math.sin(theta1Rad) * rayLen;
+  const reflEndY = cy - Math.cos(theta1Rad) * rayLen;
+  
+  // Reflected ray (blue) - intensity based on R
+  const reflectedAlpha = Math.max(0.2, fresnel.R);
+  const reflectedWidth = 1 + fresnel.R * 4;
+  drawArrow(cx, cy, reflEndX, reflEndY, '#60a5fa', reflectedWidth, reflectedAlpha);
+  
+  // Angle arc for reflected
+  drawAngleArc(cx, cy, 70, -Math.PI/2, -Math.PI/2 + theta1Rad, '#60a5fa', 'θ₁\'');
+  
+  // === REFRACTED RAY ===
+  let theta2Deg = 0;
+  let isTIR = fresnel.TIR;
+  
+  if (!isTIR) {
+    const sinT = (n1 / n2) * Math.sin(theta1Rad);
+    const theta2Rad = Math.asin(sinT);
+    theta2Deg = theta2Rad * 180 / Math.PI;
+    
+    const refrEndX = cx + Math.sin(theta2Rad) * rayLen;
+    const refrEndY = cy + Math.cos(theta2Rad) * rayLen;
+    
+    // Refracted ray (green) - intensity based on T
+    const refractedAlpha = Math.max(0.2, fresnel.T);
+    const refractedWidth = 1 + fresnel.T * 4;
+    drawArrow(cx, cy, refrEndX, refrEndY, '#4ade80', refractedWidth, refractedAlpha);
+    
+    // Angle arc for refracted
+    drawAngleArc(cx, cy, 50, Math.PI/2 - theta2Rad, Math.PI/2, '#4ade80', 'θ₂');
+  } else {
+    // TIR indicator at surface
+    ctx.fillStyle = 'rgba(248, 113, 113, 0.9)';
+    ctx.font = 'bold 16px Heebo, Cairo, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(t.tirOnGraph, cx + 80, cy + 30);
+  }
+  
+  // Update display
+  document.getElementById('incidentAngleVal').textContent = theta1Deg.toFixed(1) + '°';
+  document.getElementById('reflectedAngleVal').textContent = theta1Deg.toFixed(1) + '°';
+  
+  if (isTIR) {
+    document.getElementById('refractedAngleVal').textContent = '—';
+    document.getElementById('tirWarning').classList.remove('hidden');
+  } else {
+    document.getElementById('refractedAngleVal').textContent = theta2Deg.toFixed(1) + '°';
+    document.getElementById('tirWarning').classList.add('hidden');
+  }
+  
+  if (criticalAngle !== null) {
+    document.getElementById('criticalInfo').classList.remove('hidden');
+    document.getElementById('criticalValue').textContent = criticalAngle.toFixed(1) + '°';
+  } else {
+    document.getElementById('criticalInfo').classList.add('hidden');
+  }
+  
+  document.getElementById('reflectanceValue').textContent = (fresnel.R * 100).toFixed(2) + '%';
+  document.getElementById('transmittanceValue').textContent = (fresnel.T * 100).toFixed(2) + '%';
+}
+
+function drawArrow(x1, y1, x2, y2, color, width, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  
+  // Glow effect
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 8;
+  
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  
+  // Arrowhead at midpoint
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const midX = x1 + (x2 - x1) * 0.6;
+  const midY = y1 + (y2 - y1) * 0.6;
+  const headLen = 12;
+  
+  ctx.beginPath();
+  ctx.moveTo(midX, midY);
+  ctx.lineTo(
+    midX - headLen * Math.cos(angle - Math.PI/6),
+    midY - headLen * Math.sin(angle - Math.PI/6)
+  );
+  ctx.lineTo(
+    midX - headLen * Math.cos(angle + Math.PI/6),
+    midY - headLen * Math.sin(angle + Math.PI/6)
+  );
+  ctx.closePath();
+  ctx.fill();
+  
+  ctx.restore();
+}
+
+function drawAngleArc(cx, cy, radius, startAngle, endAngle, color, label) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.8;
+  
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, startAngle, endAngle);
+  ctx.stroke();
+  
+  // Label
+  const midAngle = (startAngle + endAngle) / 2;
+  const labelR = radius + 15;
+  const lx = cx + labelR * Math.cos(midAngle);
+  const ly = cy + labelR * Math.sin(midAngle);
+  
+  ctx.font = 'bold 13px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = 1;
+  ctx.fillText(label, lx, ly);
+  
+  ctx.restore();
+}
+
+// ========== Controls ==========
+function syncSliderInput(sliderId, inputId) {
+  const slider = document.getElementById(sliderId);
+  const input = document.getElementById(inputId);
+  
+  slider.addEventListener('input', () => {
+    input.value = parseFloat(slider.value).toFixed(sliderId === 'angleSlider' ? 1 : 2);
+    updateSimulation();
+  });
+  
+  input.addEventListener('input', () => {
+    let val = parseFloat(input.value);
+    const min = parseFloat(slider.min);
+    const max = parseFloat(slider.max);
+    if (isNaN(val)) return;
+    val = Math.max(min, Math.min(max, val));
+    slider.value = val;
+    updateSimulation();
+  });
+}
+
+syncSliderInput('n1Slider', 'n1Input');
+syncSliderInput('n2Slider', 'n2Input');
+syncSliderInput('angleSlider', 'angleInput');
+
+function setPreset(n1, n2) {
+  document.getElementById('n1Slider').value = n1;
+  document.getElementById('n1Input').value = n1.toFixed(2);
+  document.getElementById('n2Slider').value = n2;
+  document.getElementById('n2Input').value = n2.toFixed(2);
+  updateSimulation();
+}
+
+// ========== Measurements ==========
+function takeMeasurement() {
+  const n1 = parseFloat(document.getElementById('n1Input').value);
+  const n2 = parseFloat(document.getElementById('n2Input').value);
+  const theta1Deg = parseFloat(document.getElementById('angleInput').value);
+  const theta1Rad = theta1Deg * Math.PI / 180;
+  const sinTsq = (n1 / n2) ** 2 * Math.sin(theta1Rad) ** 2;
+  
+  if (sinTsq > 1) {
+    // TIR - cannot measure refraction
+    alert(currentLang === 'he' 
+      ? 'לא ניתן למדוד זווית שבירה במצב של החזרה פנימית מלאה!' 
+      : 'لا يمكن قياس زاوية الانكسار في حالة الانعكاس الداخلي الكلي!');
+    return;
+  }
+  
+  const theta2Rad = Math.asin(Math.sqrt(sinTsq));
+  const theta2Deg = theta2Rad * 180 / Math.PI;
+  
+  measurements.push({
+    theta1: theta1Deg,
+    theta2: theta2Deg,
+    sin1: Math.sin(theta1Rad),
+    sin2: Math.sin(theta2Rad),
+    n1: n1,
+    n2: n2
+  });
+  
+  updateTable();
+  updateChart();
+}
+
+function clearMeasurements() {
+  measurements = [];
+  updateTable();
+  updateChart();
+}
+
+function updateTable() {
+  const tbody = document.getElementById('dataTableBody');
+  const t = translations[currentLang];
+  
+  if (measurements.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-slate-500 py-6">${t.noDataMsg}</td></tr>`;
+    return;
+  }
+  
+  tbody.innerHTML = measurements.map((m, i) => `
+    <tr>
+      <td class="font-semibold">${i + 1}</td>
+      <td class="incident-color">${m.theta1.toFixed(1)}</td>
+      <td class="refracted-color">${m.theta2.toFixed(1)}</td>
+      <td>${m.sin1.toFixed(4)}</td>
+      <td>${m.sin2.toFixed(4)}</td>
+    </tr>
+  `).join('');
+}
+
+// ========== Chart ==========
+function linearRegression(points) {
+  const n = points.length;
+  if (n < 2) return null;
+  
+  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+  points.forEach(p => {
+    sumX += p.x;
+    sumY += p.y;
+    sumXY += p.x * p.y;
+    sumX2 += p.x * p.x;
+  });
+  
+  const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+  const intercept = (sumY - slope * sumX) / n;
+  
+  // R-squared
+  const meanY = sumY / n;
+  let ssRes = 0, ssTot = 0;
+  points.forEach(p => {
+    const predicted = slope * p.x + intercept;
+    ssRes += (p.y - predicted) ** 2;
+    ssTot += (p.y - meanY) ** 2;
+  });
+  const r2 = ssTot === 0 ? 1 : 1 - ssRes / ssTot;
+  
+  return { slope, intercept, r2 };
+}
+
+function initChart() {
+  const ctx2 = document.getElementById('dataChart').getContext('2d');
+  const t = translations[currentLang];
+  
+  if (chart) chart.destroy();
+  
+  const points = measurements.map(m => ({ x: m.sin1, y: m.sin2 }));
+  
+  const datasets = [{
+    label: t.pointsLabel,
+    data: points,
+    backgroundColor: '#fbbf24',
+    borderColor: '#f59e0b',
+    pointRadius: 7,
+    pointHoverRadius: 10,
+    pointBorderWidth: 2,
+    showLine: false
+  }];
+  
+  const trendlineChecked = document.getElementById('trendlineCheckbox').checked;
+  const resultBox = document.getElementById('trendlineResult');
+  
+  if (trendlineChecked && points.length >= 2) {
+    const reg = linearRegression(points);
+    if (reg) {
+      // Draw trendline from x=0 to max x
+      const maxX = Math.max(...points.map(p => p.x), 0.1);
+      const trendPoints = [
+        { x: 0, y: reg.intercept },
+        { x: maxX * 1.1, y: reg.slope * maxX * 1.1 + reg.intercept }
+      ];
+      
+      datasets.push({
+        label: t.trendLabel,
+        data: trendPoints,
+        backgroundColor: 'rgba(74, 222, 128, 0.1)',
+        borderColor: '#4ade80',
+        borderWidth: 2.5,
+        borderDash: [6, 4],
+        pointRadius: 0,
+        showLine: true,
+        fill: false,
+        tension: 0
+      });
+      
+      // Show trendline formula
+      resultBox.classList.remove('hidden');
+      const sign = reg.intercept >= 0 ? '+' : '-';
+      const interceptAbs = Math.abs(reg.intercept).toFixed(4);
+      document.getElementById('trendlineFormula').innerHTML = 
+        `<span class="text-slate-400">${t.formulaText}</span><span class="font-mono font-bold text-green-400">${reg.slope.toFixed(4)} · x ${sign} ${interceptAbs}</span> <span class="text-slate-400">(R² = ${reg.r2.toFixed(4)})</span>`;
+      document.getElementById('slopeDisplay').innerHTML = 
+        `⭐ ${t.slopeText}<span style="font-size:1.3em">${reg.slope.toFixed(4)}</span>`;
+      document.getElementById('ratioDisplay').innerHTML = 
+        `<span class="text-slate-300">${t.ratioText}</span><span class="font-bold text-yellow-400">${reg.slope.toFixed(4)}</span>`;
+    }
+  } else {
+    resultBox.classList.add('hidden');
+  }
+  
+  chart = new Chart(ctx2, {
+    type: 'scatter',
+    data: { datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          type: 'linear',
+          position: 'bottom',
+          title: {
+            display: true,
+            text: t.chartXAxis,
+            color: '#f1f5f9',
+            font: { size: 13, weight: 'bold' }
+          },
+          min: 0,
+          max: 1,
+          ticks: { color: '#cbd5e1' },
+          grid: { color: 'rgba(71, 85, 105, 0.3)' }
+        },
+        y: {
+          title: {
+            display: true,
+            text: t.chartYAxis,
+            color: '#f1f5f9',
+            font: { size: 13, weight: 'bold' }
+          },
+          min: 0,
+          max: 1,
+          ticks: { color: '#cbd5e1' },
+          grid: { color: 'rgba(71, 85, 105, 0.3)' }
+        }
+      },
+      plugins: {
+        legend: {
+          labels: {
+            color: '#f1f5f9',
+            font: { size: 12 }
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `(${ctx.parsed.x.toFixed(4)}, ${ctx.parsed.y.toFixed(4)})`
+          }
+        }
+      }
+    }
+  });
+}
+
+function updateChart() {
+  initChart();
+}
+
+// ========== Init ==========
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+initChart();
+updateSimulation();
+</script>
+
+</body>
+</html>
